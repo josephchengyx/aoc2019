@@ -30,16 +30,20 @@ class Beam:
         return BeamMap(gridmap)
 
     def find_nearest_enclosed_square(self, square_size: int, max_iters=1_000) -> tuple[int, int]:
-        x_min, y_min = 0, 0
         y_max = square_size
+        x_min, y_min = y_max, 0
         for _ in range(max_iters):
-            x_min = y_max
-            while not self._check_position(x_min, y_max):
+            for _ in range(y_max):
+                if self._check_position(x_min, y_max):
+                    break
                 x_min += 1
-            y_min = y_max - square_size + 1
-            x_max = x_min + square_size - 1
-            if self._check_position(x_max, y_min):
-                break
+            if self._check_position(x_min, y_max):
+                y_min = y_max - square_size + 1
+                x_max = x_min + square_size - 1
+                if self._check_position(x_max, y_min):
+                    break
+            else:
+                x_min = y_max + 1
             y_max += 1
         return x_min, y_min
 
