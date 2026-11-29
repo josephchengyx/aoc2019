@@ -71,8 +71,11 @@ class KeyState:
 
     @classmethod
     def of(cls, items: str | Iterable[str]) -> KeyState:
-        if isinstance(items, str): items = [items]
-        keys = frozenset([item if Tile.is_key(item) else Tile.key_to(item) for item in items])
+        if isinstance(items, str):
+            items = [items]
+        keys = frozenset([item if Tile.is_key(item) else Tile.key_to(item)
+                          for item in items
+                          if Tile.is_key(item) or Tile.is_door(item)])
         return cls(keys)
 
     def __repr__(self) -> str:
@@ -83,12 +86,8 @@ class KeyState:
         return len(self.keys)
 
     def add_keys(self, items: str | Iterable[str]) -> KeyState:
-        if isinstance(items, str):
-            items = {items}
-        items = {item if Tile.is_key(item) else Tile.key_to(item)
-                 for item in items
-                 if Tile.is_key(item) or Tile.is_door(item)}
-        return KeyState(self.keys | items)
+        new = KeyState.of(items)
+        return KeyState(self.keys | new.keys)
 
     def contains(self, other: KeyState | str | Iterable[str]) -> bool:
         if not isinstance(other, KeyState):
