@@ -18,7 +18,7 @@ def update_map_data(data: list[list[str]], old_segment: list[list[str]], new_seg
 
 if __name__ == "__main__":
     with open("day18_input.txt") as file:
-        data = list(map(lambda row: list(row.strip()), file.readlines()))
+        data = list(map(lambda line: list(line.strip()), file.readlines()))
 
     vault = Vault(data)
     part1_shortest_paths = vault.dijkstra()
