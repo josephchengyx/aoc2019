@@ -9,8 +9,8 @@ import heapq
 from math import inf
 
 class Tile(StrEnum):
-    WALL = '#'
-    OPEN = '.'
+    WALL     = '#'
+    OPEN     = '.'
     ENTRANCE = '@'
 
     @staticmethod
