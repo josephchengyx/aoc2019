@@ -6,7 +6,8 @@ from enum import Enum
 from collections import deque
 from math import inf
 from functools import reduce
-from typing import Self, Final
+from itertools import accumulate
+from typing import Self, Final, Iterable
 
 class Direction(Enum):
     NORTH = (1, Vector2D(0, 1))
@@ -53,6 +54,10 @@ class Path:
     def empty(cls) -> Path:
         return cls(tuple())
 
+    @classmethod
+    def of(cls, steps: Iterable[Direction]) -> Path:
+        return cls(tuple(steps))
+
     @property
     def length(self) -> int:
         return len(self.steps)
@@ -70,8 +75,11 @@ class Path:
     def reverse(self) -> Path:
         return Path(tuple(step.opposite for step in self.steps[::-1]))
 
-    def destination(self) -> Vector2D:
-        return reduce(lambda vec1, vec2: vec1 + vec2, map(lambda step: step.vector, self.steps))
+    def destination(self, origin: Vector2D = Vector2D.zero()) -> Vector2D:
+        return reduce(lambda vec1, vec2: vec1 + vec2, map(lambda step: step.vector, self.steps)) + origin
+
+    def to_coordinate_sequence(self, origin: Vector2D = Vector2D.zero()) -> tuple[Vector2D, ...]:
+        return tuple(accumulate(map(lambda step: step.vector, self.steps), initial=origin))[1:]
 
     def reduce(self) -> Path:
         stack: list[Direction] = list()
