@@ -241,9 +241,6 @@ class Vault:
 
         return ShortestPathsResult(distances, predecessors, final_state)
 
-    def get_map(self) -> list[list[str]]:
-        return self._map
-
 
 @dataclass(frozen=True)
 class ShortestPathsResult:
