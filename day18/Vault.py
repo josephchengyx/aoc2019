@@ -233,7 +233,7 @@ class Vault:
                 break
             for next_locations, next_distance in self._get_accessible_keys(locations, keys):
                 next_keys = keys.add_keys(next_locations)
-                next_distance += distances.get((locations, keys), inf)
+                next_distance += distance
                 if next_distance < distances.get((next_locations, next_keys), inf):
                     distances[(next_locations, next_keys)] = next_distance
                     predecessors[(next_locations, next_keys)] = (locations, keys)
