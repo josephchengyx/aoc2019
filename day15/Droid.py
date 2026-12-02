@@ -55,7 +55,9 @@ class Path:
         return cls(tuple())
 
     @classmethod
-    def of(cls, steps: Iterable[Direction]) -> Path:
+    def of(cls, steps: Direction | Iterable[Direction]) -> Path:
+        if isinstance(steps, Direction):
+            return cls((steps,))
         return cls(tuple(steps))
 
     @property
@@ -67,28 +69,31 @@ class Path:
         return Path(steps).reduce()
 
     def add_step(self, step: Direction) -> Path:
+        if self.steps and self.steps[-1] is step.opposite:
+            return self.remove_step()
         return Path(self.steps + (step,))
 
-    def remove_step(self, num_steps: int = 1) -> Path:
-        return Path(self.steps[:-num_steps])
+    def remove_step(self) -> Path:
+        return Path(self.steps[:-1])
 
     def reverse(self) -> Path:
         return Path(tuple(step.opposite for step in self.steps[::-1]))
 
     def destination(self, origin: Vector2D = Vector2D.zero()) -> Vector2D:
-        return reduce(lambda vec1, vec2: vec1 + vec2, map(lambda step: step.vector, self.steps)) + origin
+        return reduce(lambda vec1, vec2: vec1 + vec2, map(lambda step: step.vector, self.steps), origin)
 
     def to_coordinate_sequence(self, origin: Vector2D = Vector2D.zero()) -> tuple[Vector2D, ...]:
         return tuple(accumulate(map(lambda step: step.vector, self.steps), initial=origin))[1:]
 
     def reduce(self) -> Path:
-        stack: list[Direction] = list()
-        for step in self.steps:
-            if stack and stack[-1] is step.opposite:
-                stack.pop()
-            else:
-                stack.append(step)
-        return Path(tuple(stack))
+        steps: list[Direction] = list()
+        coordinates = (Vector2D.zero(),) + self.to_coordinate_sequence()
+        last_visited = {coord: step_num for step_num, coord in enumerate(coordinates)}
+        curr_step_num = last_visited[coordinates[0]]
+        while curr_step_num < len(self.steps):
+            steps.append(self.steps[curr_step_num])
+            curr_step_num = last_visited[coordinates[curr_step_num+1]]
+        return Path(tuple(steps))
 
 
 class Droid:
