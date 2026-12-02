@@ -5,4 +5,9 @@ if __name__ == "__main__":
         data = list(map(lambda line: list(line.rstrip()), file.readlines()))
 
     maze = Maze(data)
-    print(f"Part 1: {maze.bfs()}")
+
+    part1_shortest_path = maze.dijkstra()
+    print(f"Part 1: {part1_shortest_path.distance}")
+
+    part2_shortest_path = maze.a_star(recursive=True)
+    print(f"Part 2: {part2_shortest_path.distance}")
