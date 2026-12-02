@@ -189,13 +189,6 @@ class Maze:
                 result.append((self._get_portal_destination(position), new_depth, 1))
         return result
 
-    def _get_accessible_recursive_portals(self, position: Vector2D, depth: int) -> list[tuple[Vector2D, int, int]]:
-        result = [(next_position, depth, distance)
-                  for next_position, distance in self._adjacency_list.get(position, dict()).items()]
-        if self._is_portal(position) and (new_depth := depth + self._get_portal_polarity(position)) >= 0:
-            result.append((self._get_portal_destination(position), new_depth, 1))
-        return result
-
     def _heuristic(self, state: tuple[Vector2D, int]) -> int:
         position, depth = state
         return Maze._manhattan_distance(position, self._end_position) * (depth + 1)
@@ -224,13 +217,12 @@ class Maze:
         def items(self) -> tuple[int, int, Vector2D]:
             return self.distance, self.depth, self.position
 
-    def _shortest_paths_search(self, *, recursive: bool = False, heuristic: Callable[[tuple[Vector2D, int]], int]) \
-            -> ShortestPathsResult:
+    def a_star(self, *, recursive: bool = False) -> ShortestPathsResult:
         pqueue: list[Maze.QueueItem] = list()
         distances: dict[tuple[Vector2D, int], int] = dict()
         predecessors: dict[tuple[Vector2D, int], tuple[Vector2D, int]] = dict()
 
-        initial_eval = 0 + heuristic((self._start_position, 0))
+        initial_eval = 0 + self._heuristic((self._start_position, 0))
         heapq.heappush(pqueue, Maze.QueueItem(0, 0, self._start_position, initial_eval))
         distances[(self._start_position, 0)] = 0
         predecessors[(self._start_position, 0)] = (self._start_position, 0)
@@ -245,15 +237,9 @@ class Maze:
                 if next_distance < distances.get((next_position, next_depth), inf):
                     distances[(next_position, next_depth)] = next_distance
                     predecessors[(next_position, next_depth)] = (position, depth)
-                    next_eval = next_distance + heuristic((next_position, next_depth))
+                    next_eval = next_distance + self._heuristic((next_position, next_depth))
                     heapq.heappush(pqueue, Maze.QueueItem(next_distance, next_depth, next_position, next_eval))
         return ShortestPathsResult(0, list())  # not found
-
-    def dijkstra(self, recursive: bool = False) -> ShortestPathsResult:
-        return self._shortest_paths_search(recursive=recursive, heuristic=lambda _: 0)
-
-    def a_star(self, recursive: bool = False) -> ShortestPathsResult:
-        return self._shortest_paths_search(recursive=recursive, heuristic=self._heuristic)
 
 
 @dataclass(frozen=True)

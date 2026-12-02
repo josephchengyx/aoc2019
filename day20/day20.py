@@ -6,7 +6,7 @@ if __name__ == "__main__":
 
     maze = Maze(data)
 
-    part1_shortest_path = maze.dijkstra()
+    part1_shortest_path = maze.a_star(recursive=False)
     print(f"Part 1: {part1_shortest_path.distance}")
 
     part2_shortest_path = maze.a_star(recursive=True)
