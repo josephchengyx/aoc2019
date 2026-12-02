@@ -5,3 +5,4 @@ if __name__ == "__main__":
         data = list(map(lambda line: list(line.rstrip()), file.readlines()))
 
     maze = Maze(data)
+    print(f"Part 1: {maze.bfs()}")
