@@ -1,30 +1,31 @@
 from __future__ import annotations
 from IntCode.v3 import IntCodeComputer
 from enum import Enum
-from typing import Self, Final, Callable
+from typing import Self, Callable
 import curses, time
 
+class Tile(Enum):
+    EMPTY = (0, ' ')
+    WALL = (1, 'X')
+    BLOCK = (2, '*')
+    PADDLE = (3, '_')
+    BALL = (4, 'o')
+
+    def __new__(cls, _id: int, _char: str) -> Self:
+        obj = object.__new__(cls)
+        obj._value_ = _id
+        obj.char = _char
+        return obj
+
+
 class Cabinet:
-    class Tile(Enum):
-        EMPTY  = (0, ' ')
-        WALL   = (1, 'X')
-        BLOCK  = (2, '*')
-        PADDLE = (3, '_')
-        BALL   = (4, 'o')
-
-        def __new__(cls, _id: int, _char: str) -> Self:
-            obj = object.__new__(cls)
-            obj._value_ = _id
-            obj.char = _char
-            return obj
-
-    _KEYMAP: Final[dict[str, int]] = {'a': -1, 's': 0, 'd': 1}
+    _KEYMAP: dict[str, int] = {'a': -1, 's': 0, 'd': 1}
 
     def __init__(self) -> None:
         self._computer: IntCodeComputer = IntCodeComputer()
         self._computer.configure_settings(await_further_input=True)
         self._program: list[int] = list()
-        self._screen: dict[tuple[int, int], Cabinet.Tile] = dict()
+        self._screen: dict[tuple[int, int], Tile] = dict()
         self._screen_size_x: int = 0
         self._screen_size_y: int = 0
 
@@ -77,12 +78,12 @@ class Cabinet:
             if (x, y) == (-1, 0):
                 self.score = value
             else:
-                tile = Cabinet.Tile(value)
+                tile = Tile(value)
                 self._screen[(x, y)] = tile
                 match tile:
-                    case Cabinet.Tile.PADDLE:
+                    case Tile.PADDLE:
                         self.paddle_pos = (x, y)
-                    case Cabinet.Tile.BALL:
+                    case Tile.BALL:
                         self.ball_pos = (x, y)
 
     def _update_screen_size(self) -> None:
@@ -99,7 +100,7 @@ class Cabinet:
         return screen
 
     def get_block_count(self) -> int:
-        return len(list(filter(lambda tile: tile is Cabinet.Tile.BLOCK, self._screen.values())))
+        return len(list(filter(lambda tile: tile is Tile.BLOCK, self._screen.values())))
 
     def draw_screen(self) -> str:
         screen = self._get_screen()
@@ -107,7 +108,7 @@ class Cabinet:
 
 
 class InteractiveCabinet(Cabinet):
-    _KEYMAP: Final[dict[int, int]] = {curses.KEY_LEFT: -1, curses.KEY_RIGHT: 1}
+    _KEYMAP: dict[int, int] = {curses.KEY_LEFT: -1, curses.KEY_RIGHT: 1}
 
     def __init__(self) -> None:
         super().__init__()
