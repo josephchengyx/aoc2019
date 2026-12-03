@@ -203,6 +203,21 @@ class Vault:
                            if keys.contains(keys_required)])
         return result
 
+    @staticmethod
+    def _reconstruct_path(predecessors: dict[tuple[LocationState, KeyState], tuple[LocationState, KeyState]],
+                          final_state: tuple[LocationState, KeyState]) \
+            -> list[str]:
+        path: list[str] = list()
+        curr_state, prev_state = final_state, predecessors[final_state]
+        while curr_state != prev_state:
+            _, curr_keys = curr_state
+            _, prev_keys = prev_state
+            key = curr_keys.difference_from(prev_keys)
+            if key is not None:
+                path.append(key)
+            curr_state, prev_state = prev_state, predecessors[prev_state]
+        return path[::-1]
+
     @dataclass(order=True)
     class QueueItem:
         distance: int
@@ -213,15 +228,13 @@ class Vault:
         def items(self) -> tuple[int, LocationState, KeyState]:
             return self.distance, self.locations, self.keys
 
-    def dijkstra(self) -> ShortestPathsResult:
+    def dijkstra(self) -> ShortestPathResult:
         pqueue: list[Vault.QueueItem] = list()
         distances: dict[tuple[LocationState, KeyState], int] = dict()
         predecessors: dict[tuple[LocationState, KeyState], tuple[LocationState, KeyState]] = dict()
 
         initial_locations = LocationState.of(self.entrances)
         initial_keys = KeyState.empty()
-        final_state = None
-
         heapq.heappush(pqueue, Vault.QueueItem(0, initial_locations, initial_keys))
         distances[(initial_locations, initial_keys)] = 0
         predecessors[(initial_locations, initial_keys)] = (initial_locations, initial_keys)
@@ -230,7 +243,7 @@ class Vault:
             distance, locations, keys = heapq.heappop(pqueue).items
             if keys.contains(self.goal):
                 final_state = (locations, keys)
-                break
+                return ShortestPathResult(distances[final_state], Vault._reconstruct_path(predecessors, final_state))
             for next_locations, next_distance in self._get_accessible_keys(locations, keys):
                 next_keys = keys.add_keys(next_locations)
                 next_distance += distance
@@ -239,28 +252,10 @@ class Vault:
                     predecessors[(next_locations, next_keys)] = (locations, keys)
                     heapq.heappush(pqueue, Vault.QueueItem(next_distance, next_locations, next_keys))
 
-        return ShortestPathsResult(distances, predecessors, final_state)
+        return ShortestPathResult(0, list())  # not found
 
 
 @dataclass(frozen=True)
-class ShortestPathsResult:
-    distances: dict[tuple[LocationState, KeyState], int]
-    predecessors: dict[tuple[LocationState, KeyState], tuple[LocationState, KeyState]]
-    final_state: tuple[LocationState, KeyState]
-
-    @property
-    def distance(self) -> int:
-        return self.distances[self.final_state]
-
-    @property
-    def path(self) -> list[str]:
-        path: list[str] = list()
-        curr_state, prev_state = self.final_state, self.predecessors[self.final_state]
-        while curr_state != prev_state:
-            _, curr_keys = curr_state
-            _, prev_keys = prev_state
-            key = curr_keys.difference_from(prev_keys)
-            if key is not None:
-                path.append(key)
-            curr_state, prev_state = prev_state, self.predecessors[prev_state]
-        return path[::-1]
+class ShortestPathResult:
+    distance: int
+    path: list[str]

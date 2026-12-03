@@ -1,4 +1,4 @@
-from Vault import Vault
+from Triton import Vault
 from copy import deepcopy
 
 def update_map_data(data: list[list[str]], old_segment: list[list[str]], new_segment: list[list[str]])\
@@ -21,8 +21,8 @@ if __name__ == "__main__":
         data = list(map(lambda line: list(line.strip()), file.readlines()))
 
     vault = Vault(data)
-    part1_shortest_paths = vault.dijkstra()
-    print(f"Part 1: {part1_shortest_paths.distance}")
+    part1_shortest_path = vault.dijkstra()
+    print(f"Part 1: {part1_shortest_path.distance}")
 
     old_segment = [
         ['.', '.', '.'],
@@ -37,5 +37,5 @@ if __name__ == "__main__":
 
     updated_data = update_map_data(data, old_segment, new_segment)
     updated_vault = Vault(updated_data)
-    part2_shortest_paths = updated_vault.dijkstra()
-    print(f"Part 2: {part2_shortest_paths.distance}")
+    part2_shortest_path = updated_vault.dijkstra()
+    print(f"Part 2: {part2_shortest_path.distance}")

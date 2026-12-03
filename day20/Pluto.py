@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from collections import deque
 import heapq
 from math import inf
-from typing import Callable
 
 class Tile(StrEnum):
     WALL  = '#'
@@ -160,7 +159,9 @@ class Maze:
         paths: dict[Vector2D, int] = dict()
         queue: deque[tuple[Vector2D, int]] = deque()
         visited: set[Vector2D] = set()
+
         queue.append((start, 0))
+
         while queue:
             position, steps = queue.popleft()
             visited.add(position)
@@ -170,6 +171,7 @@ class Maze:
             for next_position in self._get_movable_positions(position):
                 if next_position not in visited:
                     queue.append((next_position, steps + 1))
+
         return paths
 
     def _precompute_paths(self) -> None:
@@ -217,12 +219,12 @@ class Maze:
         def items(self) -> tuple[int, int, Vector2D]:
             return self.distance, self.depth, self.position
 
-    def a_star(self, *, recursive: bool = False) -> ShortestPathsResult:
+    def a_star(self, *, recursive: bool = False) -> ShortestPathResult:
         pqueue: list[Maze.QueueItem] = list()
         distances: dict[tuple[Vector2D, int], int] = dict()
         predecessors: dict[tuple[Vector2D, int], tuple[Vector2D, int]] = dict()
 
-        initial_eval = 0 + self._heuristic((self._start_position, 0))
+        initial_eval = self._heuristic((self._start_position, 0))
         heapq.heappush(pqueue, Maze.QueueItem(0, 0, self._start_position, initial_eval))
         distances[(self._start_position, 0)] = 0
         predecessors[(self._start_position, 0)] = (self._start_position, 0)
@@ -230,7 +232,7 @@ class Maze:
         while pqueue:
             distance, depth, position = heapq.heappop(pqueue).items
             if self._is_end(position) and depth == 0:
-                return ShortestPathsResult(distances[(self._end_position, 0)], self._reconstruct_path(predecessors))
+                return ShortestPathResult(distances[(self._end_position, 0)], self._reconstruct_path(predecessors))
             neighbours = self._get_accessible_portals(position, depth, recursive=recursive)
             for next_position, next_depth, next_distance in neighbours:
                 next_distance += distance
@@ -239,10 +241,11 @@ class Maze:
                     predecessors[(next_position, next_depth)] = (position, depth)
                     next_eval = next_distance + self._heuristic((next_position, next_depth))
                     heapq.heappush(pqueue, Maze.QueueItem(next_distance, next_depth, next_position, next_eval))
-        return ShortestPathsResult(0, list())  # not found
+
+        return ShortestPathResult(0, list())  # not found
 
 
 @dataclass(frozen=True)
-class ShortestPathsResult:
+class ShortestPathResult:
     distance: int
     path: list[tuple[str, int]]
