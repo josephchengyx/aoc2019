@@ -56,7 +56,12 @@ class Vector2D:
     def rotation_from(self, other: Vector2D) -> float:
         return degrees(atan2(-self.det(other), self.dot(other))) % 360
 
-    def squared_euclidean_distance(self, other: Vector2D | None = None) -> int:
+    def squared_euclidean_distance(self, other: Vector2D = None) -> int:
         if other is None:
             other = Vector2D.zero()
         return (self - other).dot(self - other)
+
+    def manhattan_distance(self, other: Vector2D = None) -> int:
+        if other is None:
+            other = Vector2D.zero()
+        return abs(self.x - other.x) + abs(self.y - other.y)

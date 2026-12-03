@@ -111,10 +111,6 @@ class Maze:
     def _distance_from_nearest_bound(self, point: Vector2D) -> int:
         return min(point.x, point.y, self._x_bound - point.x, self._y_bound - point.y)
 
-    @staticmethod
-    def _manhattan_distance(point1: Vector2D, point2: Vector2D) -> int:
-        return abs(point2.x - point1.x) + abs(point2.y - point1.y)
-
     def _tile_at(self, point: Vector2D) -> str:
         if not self._is_in_bounds(point):
             return Tile.OOB
@@ -193,7 +189,7 @@ class Maze:
 
     def _heuristic(self, state: tuple[Vector2D, int]) -> int:
         position, depth = state
-        return Maze._manhattan_distance(position, self._end_position) * (depth + 1)
+        return position.manhattan_distance(self._end_position) * (depth + 1)
 
     def _reconstruct_path(self, predecessors: dict[tuple[Vector2D, int], tuple[Vector2D, int]]) \
             -> list[tuple[str, int]]:
