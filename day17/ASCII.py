@@ -4,20 +4,21 @@ from day10.Vector2D import Vector2D
 from enum import Enum, StrEnum, nonmember
 from typing import Self, Final
 
+class Pixel(StrEnum):
+    SCAFFOLD = '#'
+    OPEN_SPACE = '.'
+    ROBOT_UP = '^'
+    ROBOT_DOWN = 'v'
+    ROBOT_LEFT = '<'
+    ROBOT_RIGHT = '>'
+    ROBOT_FELL = 'X'
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        return None
+
+
 class ASCII:
-    class Pixel(StrEnum):
-        SCAFFOLD    = '#'
-        OPEN_SPACE  = '.'
-        ROBOT_UP    = '^'
-        ROBOT_DOWN  = 'v'
-        ROBOT_LEFT  = '<'
-        ROBOT_RIGHT = '>'
-        ROBOT_FELL  = 'X'
-
-        @classmethod
-        def _missing_(cls, value: object) -> Self | None:
-            return None
-
     class Mode(Enum):
         CAMERA = 0
         ROBOT  = 1
@@ -115,7 +116,7 @@ class ASCII:
         if len(neighbours) < 4:
             return False
         for nbr_point in neighbours:
-            if self._camera_pixel_at(nbr_point) != ASCII.Pixel.SCAFFOLD:
+            if self._camera_pixel_at(nbr_point) != Pixel.SCAFFOLD:
                 return False
         return True
 
@@ -160,11 +161,11 @@ class Direction(Enum):
 class Pathfinder:
     _max_function_length: Final[int] = 10
     _function_names: Final[tuple[str, ...]] = ('A', 'B', 'C')
-    _robot_pixel_to_heading: Final[dict[ASCII.Pixel, Direction]] = {
-        ASCII.Pixel.ROBOT_UP: Direction.UP,
-        ASCII.Pixel.ROBOT_DOWN: Direction.DOWN,
-        ASCII.Pixel.ROBOT_LEFT: Direction.LEFT,
-        ASCII.Pixel.ROBOT_RIGHT: Direction.RIGHT
+    _robot_pixel_to_heading: Final[dict[Pixel, Direction]] = {
+        Pixel.ROBOT_UP: Direction.UP,
+        Pixel.ROBOT_DOWN: Direction.DOWN,
+        Pixel.ROBOT_LEFT: Direction.LEFT,
+        Pixel.ROBOT_RIGHT: Direction.RIGHT
     }
 
     def __init__(self, ascii_program: ASCII) -> None:
@@ -184,7 +185,7 @@ class Pathfinder:
             for x in range(self._ascii._camera_x_bound):
                 position = Vector2D(x, y)
                 pixel = self._ascii._camera_pixel_at(position)
-                heading = Pathfinder._robot_pixel_to_heading.get(ASCII.Pixel(pixel), None)
+                heading = Pathfinder._robot_pixel_to_heading.get(Pixel(pixel), None)
                 if heading is not None:
                     self._position = position
                     self._heading = heading
@@ -207,17 +208,17 @@ class Pathfinder:
             return
         steps = 0
         for _ in range(max_iters):
-            if self._ascii._camera_pixel_at(self._in_front()) == ASCII.Pixel.SCAFFOLD:
+            if self._ascii._camera_pixel_at(self._in_front()) == Pixel.SCAFFOLD:
                 steps += 1
                 self._position += self._heading.vector
                 continue
             if steps > 0:
                 self._path.append(str(steps))
                 steps = 0
-            if self._ascii._camera_pixel_at(self._on_left()) == ASCII.Pixel.SCAFFOLD:
+            if self._ascii._camera_pixel_at(self._on_left()) == Pixel.SCAFFOLD:
                 self._path.append('L')
                 self._heading = self._heading.turn_left()
-            elif self._ascii._camera_pixel_at(self._on_right()) == ASCII.Pixel.SCAFFOLD:
+            elif self._ascii._camera_pixel_at(self._on_right()) == Pixel.SCAFFOLD:
                 self._path.append('R')
                 self._heading = self._heading.turn_right()
             else:
