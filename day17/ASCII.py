@@ -5,13 +5,13 @@ from enum import Enum, StrEnum, nonmember
 from typing import Self, Final
 
 class Pixel(StrEnum):
-    SCAFFOLD = '#'
-    OPEN_SPACE = '.'
-    ROBOT_UP = '^'
-    ROBOT_DOWN = 'v'
-    ROBOT_LEFT = '<'
+    SCAFFOLD    = '#'
+    OPEN_SPACE  = '.'
+    ROBOT_UP    = '^'
+    ROBOT_DOWN  = 'v'
+    ROBOT_LEFT  = '<'
     ROBOT_RIGHT = '>'
-    ROBOT_FELL = 'X'
+    ROBOT_FELL  = 'X'
 
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
@@ -203,7 +203,7 @@ class Pathfinder:
     def _behind(self) -> Vector2D:
         return self._position - self._heading.vector
 
-    def find_path(self, max_iters: int = 1_000) -> None:
+    def _find_path(self, max_iters: int = 1_000) -> None:
         if self._path:
             return
         steps = 0
@@ -224,7 +224,7 @@ class Pathfinder:
             else:
                 break
 
-    def compress_path(self) -> None:
+    def _compress_path(self) -> None:
         def next_unassigned_range(assignment: list[int]) -> tuple[int, int]:
             start = 0
             while start < len(assignment) and assignment[start] != 0:
@@ -283,7 +283,7 @@ class Pathfinder:
 
         if self._instructions:
             return
-        functions, assignment = backtrack(list(), [0 for cmd in self._path])
+        functions, assignment = backtrack(list(), [0 for cmd in self.get_path()])
         main_routine = extract_main_routine(functions, assignment)
         live_camera_feed = 'y\n' if self._live_camera_feed else 'n\n'
         self._instructions = [main_routine] + list(map(Pathfinder.format_instruction, functions)) + [live_camera_feed]
@@ -292,9 +292,13 @@ class Pathfinder:
         self._live_camera_feed = is_live
 
     def get_path(self) -> list[str]:
+        if not self._path:
+            self._find_path()
         return self._path
 
     def get_instructions(self) -> list[str]:
+        if not self._instructions:
+            self._compress_path()
         return self._instructions
 
     @staticmethod

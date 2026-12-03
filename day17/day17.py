@@ -14,8 +14,6 @@ if __name__ == "__main__":
         file.write(camera_output)
 
     pathfinder = Pathfinder(ascii_program)
-    pathfinder.find_path()
-    pathfinder.compress_path()
     instructions = pathfinder.get_instructions()
 
     with open("day17_robot_instructions.txt", "w") as file:
