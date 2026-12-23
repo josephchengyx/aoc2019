@@ -1,6 +1,8 @@
 import re
+from numpy import array, eye, dot
+from numpy.typing import NDArray
 from functools import reduce
-from typing import Pattern, Callable
+from typing import Pattern
 
 class Shuffle:
     deck_size: int
@@ -15,61 +17,59 @@ class Shuffle:
         Shuffle.deck_size = size
 
     @staticmethod
-    def stack(x: int, n: int) -> int:
-        return Shuffle.modulo(-x - 1)
+    def stack(n: int) -> NDArray[int]:
+        # (-x - 1) mod deck_size
+        return array([[-1, -1], [0, 1]], dtype=object)
 
     @staticmethod
-    def inv_stack(x: int, n: int) -> int:
-        return Shuffle.stack(x, n)
+    def cut(n: int) -> NDArray[int]:
+        # (x - n) mod deck_size
+        return array([[1, -n], [0, 1]], dtype=object)
 
     @staticmethod
-    def cut(x: int, n: int) -> int:
-        return Shuffle.modulo(x - n)
+    def increment(n: int) -> NDArray[int]:
+        # (n * x) mod deck_size
+        return array([[n, 0], [0, 1]], dtype=object)
 
     @staticmethod
-    def inv_cut(x: int, n: int) -> int:
-        return Shuffle.cut(x, -n)
+    def inv_stack(n: int) -> NDArray[int]:
+        return Shuffle.stack(n)
 
     @staticmethod
-    def increment(x: int, n: int) -> int:
-        return Shuffle.modulo(x * n)
+    def inv_cut(n: int) -> NDArray[int]:
+        return Shuffle.cut(-n)
 
     @staticmethod
-    def inv_increment(x: int, n: int) -> int:
-        return Shuffle.increment(x, pow(n, -1, Shuffle.deck_size))
+    def inv_increment(n: int) -> NDArray[int]:
+        return Shuffle.increment(pow(n, -1, Shuffle.deck_size))
 
     @staticmethod
-    def modulo(x: int) -> int:
-        x %= Shuffle.deck_size
-        if x < 0:
-            x += Shuffle.deck_size
-        return x
-
-    @staticmethod
-    def identity(x: int) -> int:
-        return x
-
-    @staticmethod
-    def get_function(params: tuple[str, int]) -> Callable[[int], int]:
+    def get_function(params: tuple[str, int]) -> NDArray[int]:
         action, n = params
-        return lambda x: getattr(Shuffle, action)(x, n)
+        return getattr(Shuffle, action)(n)
 
     @staticmethod
-    def get_inv_function(params: tuple[str, int]) -> Callable[[int], int]:
+    def get_inv_function(params: tuple[str, int]) -> NDArray[int]:
         action, n = params
-        return lambda x: getattr(Shuffle, "inv_" + action)(x, n)
+        return getattr(Shuffle, "inv_" + action)(n)
 
     @staticmethod
-    def compose(f: Callable[[int], int], g: Callable[[int], int]) -> Callable[[int], int]:
-        return lambda x: f(g(x))
+    def compose(f: NDArray[int], g: NDArray[int]) -> NDArray[int]:
+        return dot(f, g) % Shuffle.deck_size
 
     @staticmethod
-    def chain(*funcs: Callable[[int], int]) -> Callable[[int], int]:
-        return reduce(Shuffle.compose, funcs, Shuffle.identity)
+    def chain(*funcs: NDArray[int]) -> NDArray[int]:
+        return reduce(Shuffle.compose, funcs, eye(2, dtype=object))
 
     @staticmethod
-    def repeat(func: Callable[[int], int], num_repeats: int) -> Callable[[int], int]:
-        return reduce(Shuffle.compose, (func for _ in range(num_repeats)), Shuffle.identity)
+    def repeat(func: NDArray[int], num_repeats: int) -> NDArray[int]:
+        out = eye(2, dtype=object)
+        while num_repeats > 0:
+            if num_repeats % 2 == 1:
+                out = Shuffle.compose(out, func)
+            func = Shuffle.compose(func, func)
+            num_repeats //= 2
+        return out
 
     @staticmethod
     def parse_instruction(instruction: str) -> tuple[str, int]:
@@ -82,11 +82,15 @@ class Shuffle:
         return action, n
 
     @staticmethod
-    def compile_instructions(instructions: list[str]) -> Callable[[int], int]:
+    def compile_instructions(instructions: list[str]) -> NDArray[int]:
         actions = list(map(Shuffle.get_function, map(Shuffle.parse_instruction, instructions)))
-        return lambda x: Shuffle.chain(*actions[::-1])(x)
+        return Shuffle.chain(*actions[::-1])
 
     @staticmethod
-    def compile_inv_instructions(instructions: list[str]) -> Callable[[int], int]:
+    def compile_inv_instructions(instructions: list[str]) -> NDArray[int]:
         actions = list(map(Shuffle.get_inv_function, map(Shuffle.parse_instruction, instructions)))
-        return lambda x: Shuffle.chain(*actions)(x)
+        return Shuffle.chain(*actions)
+
+    @staticmethod
+    def apply(func: NDArray[int], x: int) -> int:
+        return int(Shuffle.compose(func, array([x, 1], dtype=object))[0])
