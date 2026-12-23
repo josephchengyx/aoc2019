@@ -66,18 +66,18 @@ class Path:
 
     def __add__(self, other: Path) -> Path:
         steps = self.steps + other.steps
-        return Path(steps).reduce()
+        return Path.of(steps).reduce()
 
     def add_step(self, step: Direction) -> Path:
         if self.steps and self.steps[-1] is step.opposite:
             return self.remove_step()
-        return Path(self.steps + (step,))
+        return Path.of(self.steps + (step,))
 
     def remove_step(self) -> Path:
-        return Path(self.steps[:-1])
+        return Path.of(self.steps[:-1])
 
     def reverse(self) -> Path:
-        return Path(tuple(step.opposite for step in self.steps[::-1]))
+        return Path.of(step.opposite for step in self.steps[::-1])
 
     def destination(self, origin: Vector2D = Vector2D.zero()) -> Vector2D:
         return reduce(lambda vec1, vec2: vec1 + vec2, map(lambda step: step.vector, self.steps), origin)
@@ -93,7 +93,7 @@ class Path:
         while curr_step_num < len(self.steps):
             steps.append(self.steps[curr_step_num])
             curr_step_num = last_visited[coordinates[curr_step_num+1]]
-        return Path(tuple(steps))
+        return Path.of(steps)
 
 
 class Droid:
